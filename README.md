@@ -116,7 +116,7 @@ services:
   #     - admin
   #   user: "1000:1000"
   #   environment:
-  #     REMOTE_HOST: vpn.example.com
+  #     REMOTE_HOST: vpn.example.com  <----------------
   #   volumes:
   #     - ./pki:/pki
   #     - ./myclients:/clients
@@ -171,16 +171,3 @@ docker build -t feathertunnel/admin admin/
 ```
 
 The client settings written by `admin/feathertunnel-admin.sh` (ciphers, `auth`, `tls-crypt`, `remote-cert-tls`) must match `config/server.conf`. If you change one side, change the other too.
-
-### Publishing
-
-[`.github/workflows/publish.yml`](.github/workflows/publish.yml) runs daily (and on demand via *Run workflow*). It builds both images for `linux/amd64` and `linux/arm64` and pushes `:latest` to Docker Hub only when the image digest differs from the published one, for example after a base image or package update.
-
-Builds are reproducible (`SOURCE_DATE_EPOCH=0`, `rewrite-timestamp`, no attestations), so an unchanged build produces an identical digest. Keep new Dockerfile steps deterministic. Avoid anything that writes timestamps or caches into the image, such as `adduser` or `ldconfig`'s `aux-cache`.
-
-Repository settings required:
-
-| Name | Type | Value |
-| --- | --- | --- |
-| `DOCKERHUB_TOKEN` | Secret | Docker Hub access token with *Read & Write* scope |
-| `DOCKERHUB_USERNAME` | Variable (optional) | Docker Hub user with push access to the `feathertunnel` org, defaults to `kwarkjes` |
