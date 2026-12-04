@@ -45,7 +45,7 @@ Two images share one `pki` folder:
 - **`feathertunnel/admin`**: manages the PKI and creates client profiles.
 
 ```mermaid
-flowchart LR
+flowchart TB
     admin["<b>feathertunnel/admin</b><br/>init · add · revoke · crl"]
     pki[("<b>./pki</b><br/>ca.crt · ca.key<br/>server.crt · server.key<br/>ta.key · crl.pem")]
     clients[("<b>./myclients</b><br/>&lt;name&gt;/&lt;name&gt;.ovpn")]
