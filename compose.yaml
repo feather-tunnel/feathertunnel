@@ -1,0 +1,30 @@
+services:
+  server:
+    image: feathertunnel/server:latest
+    container_name: feathertunnel
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: 1
+    ports:
+      - "1194:1194/udp"
+    volumes:
+      - ./pki:/etc/openvpn/pki:ro
+    # environment:
+    #   NET_ADAPTER: eth0
+
+  # Run on demand only: docker compose run --rm admin <command>
+  admin:
+    image: feathertunnel/admin:latest
+    profiles:
+      - admin
+    # Your `id -u`:`id -g`, so generated files are owned by you
+    user: "1000:1000"
+    environment:
+      REMOTE_HOST: vpn.example.com
+      # REMOTE_PORT: 1194
+      # CLIENT_DAYS: 365
+    volumes:
+      - ./pki:/pki
+      - ./myclients:/clients
