@@ -44,17 +44,19 @@ Two images share one `pki` folder:
 - **`feathertunnel/server`**: the OpenVPN server. It mounts the PKI read-only.
 - **`feathertunnel/admin`**: manages the PKI and creates client profiles.
 
-```
-   feathertunnel/admin                   ./pki                            feathertunnel/server
- ┌─────────────────────┐  init     ┌──────────────────────┐   read-only  ┌─────────────────────┐
- │ init                │ ────────► │ ca.crt   ca.key      │ ───────────► │ OpenVPN, UDP 1194   │
- │ add <name>...       │  revoke   │ server.crt/key       │              │                     │
- │ revoke <name>...    │ ────────► │ ta.key   crl.pem     │              └──────────▲──────────┘
- │ crl                 │  crl      │ index.txt            │                         │
- └─────────┬───────────┘           └──────────────────────┘                         │
-           │ add                                                                    │
-           ▼                                                                        │
-   ./myclients/<name>/<name>.ovpn      ──── hand out ────►  VPN client ─────────────┘
+```mermaid
+flowchart LR
+    admin["<b>feathertunnel/admin</b><br/>init · add · revoke · crl"]
+    pki[("<b>./pki</b><br/>ca.crt · ca.key<br/>server.crt · server.key<br/>ta.key · crl.pem")]
+    clients[("<b>./myclients</b><br/>&lt;name&gt;/&lt;name&gt;.ovpn")]
+    server["<b>feathertunnel/server</b><br/>OpenVPN · UDP 1194"]
+    device(["VPN client"])
+
+    admin -- "init / revoke / crl" --> pki
+    admin -- "add" --> clients
+    pki -- "read-only" --> server
+    clients -. "hand out .ovpn" .-> device
+    device -- "connects" --> server
 ```
 
 - **`ca.crt` / `ca.key`**: the admin image signs the server and client certificates with them, and the server trusts any certificate signed by `ca.crt`.
@@ -86,7 +88,7 @@ Set `-e NET_ADAPTER=<iface>` on the server if its outbound interface is not `eth
 
 ## Docker Compose
 
-Prefer Compose? Use [`compose.yaml`](compose.yaml) and change `REMOTE_HOST` to your public hostname or IP:
+Prefer Compose? Use [`compose.yaml`](compose.yaml). The `admin` service is commented out on purpose: uncomment it and set `REMOTE_HOST` and `user` first.
 
 ```yaml
 services:
@@ -103,17 +105,21 @@ services:
     volumes:
       - ./pki:/etc/openvpn/pki:ro
 
-  # Run on demand only: docker compose run --rm admin <command>
-  admin:
-    image: feathertunnel/admin:latest
-    profiles:
-      - admin
-    user: "1000:1000" # your `id -u`:`id -g`, so generated files are owned by you
-    environment:
-      REMOTE_HOST: vpn.example.com
-    volumes:
-      - ./pki:/pki
-      - ./myclients:/clients
+  # Admin service: creates the PKI and client profiles. Runs on demand only:
+  #   docker compose run --rm admin <init|add|revoke|crl> [names...]
+  # Before uncommenting, set REMOTE_HOST to your public hostname/IP and
+  # `user` to the output of `id -u`:`id -g` so generated files are owned by you.
+  #
+  # admin:
+  #   image: feathertunnel/admin:latest
+  #   profiles:
+  #     - admin
+  #   user: "1000:1000"
+  #   environment:
+  #     REMOTE_HOST: vpn.example.com
+  #   volumes:
+  #     - ./pki:/pki
+  #     - ./myclients:/clients
 ```
 
 ```sh
@@ -124,7 +130,7 @@ docker compose run --rm admin add alice bob
 docker compose run --rm admin revoke bob
 ```
 
-The `admin` service is in a profile, so `docker compose up` only starts the server.
+The `admin` service is in a profile, so `docker compose up` only starts the server. You can comment it out again once your clients are created.
 
 ## Revoking clients and renewing the CRL
 

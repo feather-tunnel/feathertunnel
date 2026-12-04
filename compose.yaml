@@ -14,17 +14,20 @@ services:
     # environment:
     #   NET_ADAPTER: eth0
 
-  # Run on demand only: docker compose run --rm admin <command>
-  admin:
-    image: feathertunnel/admin:latest
-    profiles:
-      - admin
-    # Your `id -u`:`id -g`, so generated files are owned by you
-    user: "1000:1000"
-    environment:
-      REMOTE_HOST: vpn.example.com
-      # REMOTE_PORT: 1194
-      # CLIENT_DAYS: 365
-    volumes:
-      - ./pki:/pki
-      - ./myclients:/clients
+  # Admin service: creates the PKI and client profiles. Runs on demand only:
+  #   docker compose run --rm admin <init|add|revoke|crl> [names...]
+  # Before uncommenting, set REMOTE_HOST to your public hostname/IP and
+  # `user` to the output of `id -u`:`id -g` so generated files are owned by you.
+  #
+  # admin:
+  #   image: feathertunnel/admin:latest
+  #   profiles:
+  #     - admin
+  #   user: "1000:1000"
+  #   environment:
+  #     REMOTE_HOST: vpn.example.com  <----------------
+  #     # REMOTE_PORT: 1194
+  #     # CLIENT_DAYS: 365
+  #   volumes:
+  #     - ./pki:/pki
+  #     - ./myclients:/clients
